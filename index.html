@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>SmashPoint</title>
+<style>
+:root{--bg:#071426;--panel:#10233b;--panel2:#142b46;--green:#20d99a;--text:#f1f6ff;--muted:#91a6bd;--red:#ff6577}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:20px 16px;background:#0b1d32;border-bottom:1px solid #203b57}
+header h1{margin:0;color:var(--green);font-size:26px}
+header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+main{max-width:850px;margin:auto;padding:15px}
+nav{display:flex;gap:8px;overflow:auto;margin-bottom:16px}
+nav button{white-space:nowrap}
+button,select,input,textarea{font:inherit}
+button{border:0;border-radius:9px;padding:11px 14px;background:var(--green);color:#062018;font-weight:bold;cursor:pointer}
+button.secondary{background:#203b57;color:white}
+button.danger{background:#572637;color:#fff}
+button:disabled{opacity:.4}
+.tab.active{background:var(--green);color:#062018}
+.panel,.match{background:var(--panel);border:1px solid #203b57;border-radius:13px;padding:15px;margin-bottom:13px}
+h2{font-size:19px;margin:0 0 13px}
+h3{font-size:16px;margin:0 0 10px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #294663;background:#091a2d;color:white}
+textarea{min-height:105px;resize:vertical}
+small,.muted{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:130px}
+.full{width:100%;margin-top:14px}
+.match-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
+.tag{font-size:11px;color:var(--green);background:#123c39;padding:5px 8px;border-radius:20px}
+.team{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;padding:10px;background:var(--panel2);border-radius:9px}
+.team-name{font-weight:bold;flex:1}
+.score{font-size:23px;font-weight:bold;min-width:28px;text-align:center}
+.score-actions{display:flex;gap:5px}
+.score-actions button{padding:8px 12px}
+.winner{color:var(--green)}
+.status{font-size:12px;color:var(--muted)}
+.hidden{display:none}
+.notice{padding:10px;background:#173a38;border-radius:8px;color:#a9f5d9;font-size:13px;margin:10px 0}
+.empty{text-align:center;padding:25px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:10px 5px;border-bottom:1px solid #29415b;text-align:left}
+@media(max-width:420px){main{padding:10px}.panel,.match{padding:12px}.score-actions button{padding:8px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🏸 SmashPoint</h1>
+<p>Badminton Tournament Manager</p>
+</header>
+<main>
+<nav>
+<button class="tab active" data-tab="setup">Setup</button>
+<button class="tab secondary" data-tab="fixtures">Fixtures</button>
+<button class="tab secondary" data-tab="standings">Results</button>
+<button class="tab secondary" data-tab="settings">Settings</button>
+</nav>
+
+<section id="setup">
+<div class="panel">
+<h2>🏆 Tournament Setup</h2>
+<label>Tournament Name</label>
+<input id="tname" placeholder="My Badminton Tournament">
+<label>Category</label>
+<select id="category">
+<option value="Singles">Singles</option>
+<option value="Doubles">Doubles</option>
+<option value="Both">Both</option>
+</select>
+<label>Tournament Format</label>
+<select id="format">
+<option value="Round Robin">Round Robin</option>
+<option value="Knockout">Knockout</option>
+<option value="Both">Both (Round Robin + Knockout)</option>
+</select>
+<div id="singleBox">
+<label>Singles Players — one name per line</label>
+<textarea id="singles" placeholder="Player 1&#10;Player 2&#10;Player 3&#10;Player 4"></textarea>
+</div>
+<div id="doubleBox">
+<label>Doubles Teams — one team per line, separate players with comma</label>
+<textarea id="doubles" placeholder="Player A, Player B&#10;Player C, Player D&#10;Player E, Player F"></textarea>
+</div>
+<div class="notice">Set 1 only · 21 points · Win by 2 · Maximum 30 points</div>
+<button class="full" id="generate">⚡ Generate Automatic Fixtures</button>
+<p class="muted" id="setupMsg"></p>
+</div>
+<div class="panel">
+<h3>How it works</h3>
+<p class="muted">Round Robin: Every team plays against every other team.</p>
+<p class="muted">Knockout: Winner advances automatically to the next round. Byes are handled automatically.</p>
+<p class="muted">Both: Creates separate Round Robin and Knockout competitions.</p>
+</div>
+</section>
+
+<section id="fixtures" class="hidden">
+<div class="panel">
+<h2>📋 Tournament Fixtures</h2>
+<p class="muted" id="tournamentTitle">No tournament generated yet.</p>
+<div id="fixtureList"><div class="empty">Generate fixtures from Setup first.</div></div>
+</div>
+</section>
+
+<section id="standings" class="hidden">
+<div class="panel">
+<h2>🏅 Results & Standings</h2>
+<div id="resultsList"><div class="empty">No results yet.</div></div>
+</div>
+</section>
+
+<section id="settings" class="hidden">
+<div class="panel">
+<h2>⚙️ Settings</h2>
+<p class="muted">Your tournament data is saved automatically in this browser on this device.</p>
+<button class="secondary full" id="export">Export Backup</button>
+<label>Import Backup</label>
+<input type="file" id="importFile" accept=".json,application/json">
+<button class="danger full" id="reset">Delete Tournament Data</button>
+<p class="muted">Warning: deleting data cannot be undone.</p>
+</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY="smashpoint_v2";
+let data=load();
+
+function load(){
+ try{return JSON.parse(localStorage.getItem(KEY))||{name:"",competitions:[]};}
+ catch(e){return {name:"",competitions:[]};}
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function id(){return Math.random().toString(36).slice(2,10);}
+function showTab(name){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ $(name).classList.remove("hidden");
+ document.querySelectorAll(".tab").forEach(b=>{
+  b.classList.toggle("active",b.dataset.tab===name);
+  b.classList.toggle("secondary",b.dataset.tab!==name);
+ });
+ if(name==="fixtures")renderFixtures();
+ if(name==="standings")renderResults();
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+$("category").onchange=()=>{
+ const v=$("category").value;
+ $("singleBox").classList.toggle("hidden",v==="Doubles");
+ $("doubleBox").classList.toggle("hidden",v==="Singles");
+};
+$("category").onchange();
+
+function makeRoundRobin(teams,category){
+ let list=teams.slice();
+ if(list.length%2)list.push(null);
+ let n=list.length,rounds=[];
+ for(let r=0;r<n-1;r++){
+  let matches=[];
+  for(let i=0;i<n/2;i++){
+   let a=list[i],b=list[n-1-i];
+   if(a&&b)matches.push(newMatch(a,b,category,"Round "+(r+1)));
+  }
+  rounds.push(matches);
+  list=[list[0],list[n-1],...list.slice(1,n-1)];
+ }
+ return rounds.flat();
+}
+function newMatch(a,b,category,round){
+ return {id:id(),a,b,category,round,sa:0,sb:0,winner:null,history:[]};
+}
+function makeKnockout(teams,category){
+ let size=1;
+ while(size<teams.length)size*=2;
+ let rounds=[],first=[];
+ for(let i=0;i<size;i+=2){
+  let a=teams[i]||null,b=teams[i+1]||null;
+  first.push(newMatch(a,b,category,"Round of "+size));
+ }
+ rounds.push(first);
+ let count=size/2,roundNo=1;
+ while(count>=2){
+  count/=2;roundNo++;
+  let arr=[];
+  for(let i=0;i<count;i++)arr.push(newMatch(null,null,category,"Round "+roundNo));
+  rounds.push(arr);
+ }
+ let comp={category,format:"Knockout",rounds};
+ propagate(comp);
+ return comp;
+}
+function propagate(comp){
+ let rounds=comp.rounds;
+ for(let r=0;r<rounds.length;r++){
+  for(let i=0;i<rounds[r].length;i++){
+   let m=rounds[r][i];
+   if(m.winner)continue;
+   if(m.a&&!m.b){m.winner=m.a;advance(comp,r,i,m.a);}
+   else if(!m.a&&m.b){m.winner=m.b;advance(comp,r,i,m.b);}
+  }
+ }
+}
+function advance(comp,r,i,winner){
+ if(r>=comp.rounds.length-1)return;
+ let next=comp.rounds[r+1][Math.floor(i/2)];
+ if(i%2===0)next.a=winner;
+ else next.b=winner;
+}
+function buildCompetition(teams,category,format){
+ let comps=[];
+ if(format==="Round Robin"||format==="Both"){
+  comps.push({category,format:"Round Robin",matches:makeRoundRobin(teams,category)});
+ }
+ if(format==="Knockout"||format==="Both"){
+  comps.push(makeKnockout(teams,category));
+ }
+ return comps;
+}
+$("generate").onclick=()=>{
+ const cat=$("category").value,format=$("format").value;
+ let singles=$("singles").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ let doubles=$("doubles").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ let comps=[];
+ if(cat==="Singles"||cat==="Both"){
+  if(singles.length<2){$("setupMsg").textContent="Singles ke liye kam se kam 2 players add karein.";return;}
+  let teams=singles.map(n=>({id:id(),name:n}));
+  comps.push(...buildCompetition(teams,"Singles",format));
+ }
+ if(cat==="Doubles"||cat==="Both"){
+  if(doubles.length<2){$("setupMsg").textContent="Doubles ke liye kam se kam 2 teams add karein.";return;}
+  let teams=doubles.map(n=>({id:id(),name:n}));
+  comps.push(...buildCompetition(teams,"Doubles",format));
+ }
+ data={name:$("tname").value.trim()||"My Tournament",competitions:comps};
+ save();
+ $("setupMsg").textContent="Fixtures successfully generated!";
+ showTab("fixtures");
+};
+
+function allMatches(comp){
+ return comp.format==="Knockout"?comp.rounds.flat():comp.matches;
+}
+function matchCard(m,compIndex,matchIndex,roundIndex){
+ let complete=!!m.winner;
+ let a=m.a,b=m.b;
+ if(!a&&!b)return "";
+ if(!a||!b){
+  return `<div class="match"><div class="match-top"><span class="tag">${escapeHTML(m.round)}</span><span class="status">BYE</span></div><div class="winner">${escapeHTML((a||b).name)} advances automatically</div></div>`;
+ }
+ return `<div class="match">
+ <div class="match-top"><span class="tag">${escapeHTML(m.round)}</span><span class="status">${complete?"Completed":"Set 1 · Live score"}</span></div>
+ ${scoreRow(m,"a",compIndex,matchIndex,roundIndex)}
+ ${scoreRow(m,"b",compIndex,matchIndex,roundIndex)}
+ <div class="status">${complete?"Winner: "+escapeHTML(m.winner.name):"First to 21, win by 2 · Max 30"}</div>
+ ${complete?`<button class="secondary full" onclick="undo(${compIndex},${matchIndex},${roundIndex})">↶ Undo Result</button>`:""}
+ </div>`;
+}
+function scoreRow(m,side,ci,mi,ri){
+ let team=m[side],score=m["s"+side];
+ let won=m.winner&&m.winner.id===team.id;
+ return `<div class="team">
+ <span class="team-name ${won?"winner":""}">${escapeHTML(team.name)}</span>
+ <span class="score">${score}</span>
+ <div class="score-actions">
+ <button class="secondary" ${m.winner?"disabled":""} onclick="changeScore(${ci},${mi},${ri},'${side}',-1)">−</button>
+ <button ${m.winner?"disabled":""} onclick="changeScore(${ci},${mi},${ri},'${side}',1)">+</button>
+ </div>
+ </div>`;
+}
+function renderFixtures(){
+ $("tournamentTitle").textContent=data.name||"No tournament";
+ let html="";
+ data.competitions.forEach((c,ci)=>{
+  html+=`<h3>${escapeHTML(c.category)} · ${escapeHTML(c.format)}</h3>`;
+  if(c.format==="Knockout"){
+   c.rounds.forEach((round,ri)=>{
+    html+=`<p class="muted">Round ${ri+1}</p>`;
+    round.forEach((m,mi)=>html+=matchCard(m,ci,mi,ri));
+   });
+  }else{
+   c.matches.forEach((m,mi)=>html+=matchCard(m,ci,mi,-1));
+  }
+ });
+ $("fixtureList").innerHTML=html||'<div class="empty">No fixtures available.</div>';
+}
+function getMatch(ci,mi,ri){
+ let c=data.competitions[ci];
+ return ri<0?c.matches[mi]:c.rounds[ri][mi];
+}
+window.changeScore=(ci,mi,ri,side,delta)=>{
+ let c=data.competitions[ci],m=getMatch(ci,mi,ri);
+ if(m.winner)return;
+ let key="s"+side;
+ let old=m[key];
+ m.history.push({sa:m.sa,sb:m.sb,winner:m.winner});
+ m[key]=Math.max(0,Math.min(30,m[key]+delta));
+ let a=m.sa,b=m.sb;
+ let winningSide=(a>=21&&a-b>=2)||(a===30&&a>b)?"a":
+                 (b>=21&&b-a>=2)||(b===30&&b>a)?"b":null;
+ if(winningSide){
+  m.winner=m[winningSide];
+  if(ri>=0)advance(c,ri,mi,m.winner);
+ }
+ save();renderFixtures();
+};
+window.undo=(ci,mi,ri)=>{
+ let c=data.competitions[ci],m=getMatch(ci,mi,ri);
+ if(!m.history.length)return;
+ let old=m.history.pop();
+ m.sa=old.sa;m.sb=old.sb;m.winner=old.winner;
+ if(ri>=0){
+  c.rounds.forEach((round,r)=>{
+   if(r>ri)round.forEach(x=>{
+    if(x.a&&m.winner&&x.a.id===m.winner.id)x.a=null;
+    if(x.b&&m.winner&&x.b.id===m.winner.id)x.b=null;
+   });
+  });
+  propagate(c);
+ }
+ save();renderFixtures();
+};
+function renderResults(){
+ let html="";
+ data.competitions.forEach(c=>{
+  let matches=allMatches(c),teams={};
+  matches.forEach(m=>{
+   [m.a,m.b].filter(Boolean).forEach(t=>{
+    if(!teams[t.id])teams[t.id]={name:t.name,played:0,won:0,lost:0,points:0};
+    if(m.a&&m.b&&m.winner){
+     let x=teams[t.id];x.played++;
+     if(m.winner.id===t.id)x.won++;else x.lost++;
+     x.points+=m.winner.id===t.id?2:0;
+    }
+   });
+  });
+  let rows=Object.values(teams).sort((a,b)=>b.points-a.points||b.won-a.won);
+  html+=`<h3>${escapeHTML(c.category)} · ${escapeHTML(c.format)}</h3>
+  <table><tr><th>Player / Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th></tr>
+  ${rows.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${x.played}</td><td>${x.won}</td><td>${x.lost}</td><td>${x.points}</td></tr>`).join("")}
+  </table>`;
+ });
+ $("resultsList").innerHTML=html||'<div class="empty">No results yet.</div>';
+}
+$("export").onclick=()=>{
+ let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ let url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="SmashPoint-Backup.json";a.click();URL.revokeObjectURL(url);
+};
+$("importFile").onchange=async e=>{
+ let file=e.target.files[0];if(!file)return;
+ try{
+  let imported=JSON.parse(await file.text());
+  if(!Array.isArray(imported.competitions))throw Error("Invalid backup");
+  data=imported;save();alert("Backup imported successfully.");renderFixtures();
+ }catch(err){alert("Invalid backup file.");}
+};
+$("reset").onclick=()=>{
+ if(confirm("Are you sure? All tournament data will be deleted.")){
+  localStorage.removeItem(KEY);data={name:"",competitions:[]};
+  renderFixtures();renderResults();alert("Tournament data deleted.");
+ }
+};
+if(data.competitions.length)renderFixtures();
+</script>
+</body>
+</html>
